@@ -1,0 +1,25 @@
+<?php
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+class SwaggerDocumentationTest extends TestCase
+{
+    public function test_swagger_ui_is_available(): void
+    {
+        $this->get(route('l5-swagger.default.api'))
+            ->assertOk()
+            ->assertSee('swagger-ui');
+    }
+
+    public function test_openapi_spec_is_generated_and_available(): void
+    {
+        config()->set('l5-swagger.defaults.generate_always', true);
+
+        $this->get(route('l5-swagger.default.docs'))
+            ->assertOk()
+            ->assertJsonPath('info.title', 'Potiguar Energy API')
+            ->assertJsonPath('paths./up.get.summary', 'Health check');
+    }
+}
