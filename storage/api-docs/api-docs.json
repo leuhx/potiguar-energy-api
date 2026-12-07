@@ -5,16 +5,302 @@
         "version": "1.0.0"
     },
     "paths": {
-        "/up": {
+        "/api/v1/usinas": {
             "get": {
                 "tags": [
-                    "Health"
+                    "Usinas"
                 ],
-                "summary": "Health check",
-                "operationId": "26e6c51f04a94b445fe065e0d7974cc4",
+                "summary": "Lista usinas",
+                "description": "Retorna as usinas paginadas, com filtros opcionais.",
+                "operationId": "listarUsinas",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Busca por parte do nome ou CEG.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 120
+                        }
+                    },
+                    {
+                        "name": "uf",
+                        "in": "query",
+                        "description": "Sigla da unidade federativa.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z]{2}$"
+                        }
+                    },
+                    {
+                        "name": "tipo_geracao",
+                        "in": "query",
+                        "description": "Tipo de geração, por exemplo EOL ou UFV.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 10
+                        }
+                    },
+                    {
+                        "name": "fase",
+                        "in": "query",
+                        "description": "Fase da usina.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 60
+                        }
+                    },
+                    {
+                        "name": "municipio_id",
+                        "in": "query",
+                        "description": "Filtra pelo ID de um município vinculado.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Quantidade de itens por página (1 a 100).",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 15
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Número da página.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 1
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "Application is running"
+                        "description": "Lista paginada de usinas.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Usina"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Parâmetros de filtro inválidos.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/usinas/{usina}": {
+            "get": {
+                "tags": [
+                    "Usinas"
+                ],
+                "summary": "Consulta uma usina pelo CEG",
+                "operationId": "consultarUsinaPorCeg",
+                "parameters": [
+                    {
+                        "name": "usina",
+                        "in": "path",
+                        "description": "Código CEG da usina.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Usina encontrada.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Usina"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Usina não encontrada."
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Municipio": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "codigo_ibge": {
+                        "type": "string"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "uf": {
+                        "type": "string"
+                    },
+                    "nome_bruto": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "uf_bruta": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
+            "Usina": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "ceg": {
+                        "type": "string"
+                    },
+                    "nucleo_ceg": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "uf": {
+                        "type": "string"
+                    },
+                    "tipo_geracao": {
+                        "type": "string"
+                    },
+                    "fase": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "origem_combustivel": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "fonte_combustivel": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "nome_fonte_combustivel": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "tipo_outorga": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "geracao_qualificada": {
+                        "type": "boolean",
+                        "nullable": true
+                    },
+                    "regime_participacao": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "sub_bacia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "data_entrada_operacao": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "vigencia_inicio": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "vigencia_fim": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "potencia_outorgada_kw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "potencia_fiscalizada_kw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "garantia_fisica_kw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "municipios_raw": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "avisos": {
+                        "type": "array",
+                        "nullable": true,
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "municipios": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Municipio"
+                        }
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                     }
                 }
             }
@@ -22,8 +308,8 @@
     },
     "tags": [
         {
-            "name": "Health",
-            "description": "Health"
+            "name": "Usinas",
+            "description": "Usinas"
         }
     ]
 }

@@ -20,6 +20,9 @@ class SwaggerDocumentationTest extends TestCase
         $this->get(route('l5-swagger.default.docs'))
             ->assertOk()
             ->assertJsonPath('info.title', 'Potiguar Energy API')
-            ->assertJsonPath('paths./up.get.summary', 'Health check');
+            ->assertJsonPath('paths./up.get.summary', 'Health check')
+            ->assertJsonPath('paths./api/v1/usinas.get.summary', 'Lista usinas')
+            ->assertJsonPath('paths./api/v1/usinas.get.parameters.0.name', 'search')
+            ->assertJsonPath('paths./api/v1/usinas/{usina}.get.summary', 'Consulta uma usina pelo CEG');
     }
 }
