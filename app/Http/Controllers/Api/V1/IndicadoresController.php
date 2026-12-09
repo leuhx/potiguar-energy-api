@@ -5,34 +5,17 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\IndicadoresCapacidadeRequest;
 use App\Http\Requests\Api\V1\IndicadoresResumoRequest;
+use App\Services\Usinas\ResumoUsinas;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 class IndicadoresController extends Controller
 {
-    public function resumo(IndicadoresResumoRequest $request): JsonResponse
+    public function resumo(IndicadoresResumoRequest $request, ResumoUsinas $resumoUsinas): JsonResponse
     {
-        $indicadores = $this->usinasFiltradas($request->validated())
-            ->selectRaw('COUNT(*) AS quantidade_usinas')
-            ->selectRaw('COUNT(potencia_outorgada_kw) AS usinas_com_potencia_outorgada')
-            ->selectRaw('SUM(potencia_outorgada_kw) AS potencia_outorgada_kw')
-            ->selectRaw('COUNT(potencia_fiscalizada_kw) AS usinas_com_potencia_fiscalizada')
-            ->selectRaw('SUM(potencia_fiscalizada_kw) AS potencia_fiscalizada_kw')
-            ->selectRaw('COUNT(garantia_fisica_kw) AS usinas_com_garantia_fisica')
-            ->selectRaw('SUM(garantia_fisica_kw) AS garantia_fisica_kw')
-            ->first();
-
         return response()->json([
-            'data' => [
-                'quantidade_usinas' => (int) $indicadores->quantidade_usinas,
-                'usinas_com_potencia_outorgada' => (int) $indicadores->usinas_com_potencia_outorgada,
-                'potencia_outorgada_kw' => $this->nullableFloat($indicadores->potencia_outorgada_kw),
-                'usinas_com_potencia_fiscalizada' => (int) $indicadores->usinas_com_potencia_fiscalizada,
-                'potencia_fiscalizada_kw' => $this->nullableFloat($indicadores->potencia_fiscalizada_kw),
-                'usinas_com_garantia_fisica' => (int) $indicadores->usinas_com_garantia_fisica,
-                'garantia_fisica_kw' => $this->nullableFloat($indicadores->garantia_fisica_kw),
-            ],
+            'data' => $resumoUsinas->resumir($this->usinasFiltradas($request->validated())),
             'meta' => [
                 'unidade_potencia' => 'kW',
                 'filtros' => $request->validated(),

@@ -138,10 +138,37 @@ GET /api/v1/usinas/EOL.CV.RN.028787-3.1
 
 O campo `data` contém a usina. As duas rotas incluem os municípios associados; cada município também informa o nome e a UF conforme recebidos na relação com a usina. `municipios_raw` preserva o texto original da fonte.
 
+### Consultas por município
+
+#### Listar municípios
+
+```http
+GET /api/v1/municipios?uf=RN&search=acari&per_page=20
+```
+
+Busca municípios por nome ou código IBGE, filtra opcionalmente pela UF e retorna resultados paginados.
+
+#### Usinas de um município
+
+```http
+GET /api/v1/municipios/2400109/usinas
+```
+
+O código IBGE identifica o município. A resposta contém uma lista paginada de usinas associadas, incluindo os municípios vinculados a cada usina.
+
+#### Indicadores de um município
+
+```http
+GET /api/v1/municipios/2400109/indicadores
+```
+
+Retorna a quantidade de usinas associadas e as somas de potência outorgada, fiscalizada e garantia física, em kW. Uma usina associada a vários municípios pode aparecer nos indicadores de cada um deles; por isso, os totais municipais não devem ser somados entre si.
+
 ### Respostas e validação
 
 - `200 OK`: consulta realizada com sucesso.
 - `404 Not Found`: CEG não encontrado na consulta individual.
+- `404 Not Found`: código IBGE não encontrado nas consultas por município.
 - `422 Unprocessable Entity`: um ou mais parâmetros de filtro são inválidos.
 
 A documentação interativa, incluindo parâmetros, respostas e schemas, está disponível em [`/api/documentation`](http://localhost:8000/api/documentation). O contrato OpenAPI gerado também fica em `storage/api-docs/api-docs.json`.

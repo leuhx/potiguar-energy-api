@@ -5,20 +5,6 @@
         "version": "1.0.0"
     },
     "paths": {
-        "/up": {
-            "get": {
-                "tags": [
-                    "Health"
-                ],
-                "summary": "Health check",
-                "operationId": "26e6c51f04a94b445fe065e0d7974cc4",
-                "responses": {
-                    "200": {
-                        "description": "Application is running"
-                    }
-                }
-            }
-        },
         "/api/v1/indicadores/resumo": {
             "get": {
                 "tags": [
@@ -260,6 +246,248 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/api/v1/municipios": {
+            "get": {
+                "tags": [
+                    "Municípios"
+                ],
+                "summary": "Lista municípios",
+                "description": "Retorna os municípios paginados, com filtros opcionais por nome, código IBGE e UF.",
+                "operationId": "listarMunicipios",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Busca parcial pelo nome ou código IBGE.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 120
+                        }
+                    },
+                    {
+                        "name": "uf",
+                        "in": "query",
+                        "description": "Sigla da unidade federativa.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z]{2}$"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Quantidade de itens por página (1 a 100; padrão: 15).",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 15
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Número da página.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lista paginada de municípios.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Municipio"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Parâmetros de filtro inválidos.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/municipios/{municipio}/usinas": {
+            "get": {
+                "tags": [
+                    "Municípios"
+                ],
+                "summary": "Lista usinas de um município",
+                "description": "Busca o município pelo código IBGE e retorna suas usinas associadas, paginadas.",
+                "operationId": "listarUsinasPorMunicipio",
+                "parameters": [
+                    {
+                        "name": "municipio",
+                        "in": "path",
+                        "description": "Código IBGE de sete dígitos.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 7,
+                            "maxLength": 7
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Quantidade de itens por página (1 a 100; padrão: 15).",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 15
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Número da página.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lista paginada de usinas do município.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Usina"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Município não encontrado."
+                    },
+                    "422": {
+                        "description": "Parâmetros de paginação inválidos.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/municipios/{municipio}/indicadores": {
+            "get": {
+                "tags": [
+                    "Municípios"
+                ],
+                "summary": "Retorna indicadores de um município",
+                "description": "Retorna a quantidade de usinas associadas e as somas das potências em kW.",
+                "operationId": "indicadoresPorMunicipio",
+                "parameters": [
+                    {
+                        "name": "municipio",
+                        "in": "path",
+                        "description": "Código IBGE de sete dígitos.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 7,
+                            "maxLength": 7
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Indicadores do município.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "quantidade_usinas": {
+                                                    "type": "integer"
+                                                },
+                                                "usinas_com_potencia_outorgada": {
+                                                    "type": "integer"
+                                                },
+                                                "potencia_outorgada_kw": {
+                                                    "type": "number",
+                                                    "nullable": true
+                                                },
+                                                "usinas_com_potencia_fiscalizada": {
+                                                    "type": "integer"
+                                                },
+                                                "potencia_fiscalizada_kw": {
+                                                    "type": "number",
+                                                    "nullable": true
+                                                },
+                                                "usinas_com_garantia_fisica": {
+                                                    "type": "integer"
+                                                },
+                                                "garantia_fisica_kw": {
+                                                    "type": "number",
+                                                    "nullable": true
+                                                }
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Município não encontrado."
                     }
                 }
             }
@@ -567,12 +795,12 @@
     },
     "tags": [
         {
-            "name": "Health",
-            "description": "Health"
-        },
-        {
             "name": "Indicadores",
             "description": "Indicadores"
+        },
+        {
+            "name": "Municípios",
+            "description": "Municípios"
         },
         {
             "name": "Usinas",

@@ -60,14 +60,6 @@ use OpenApi\Spec\Schema;
     ],
 )]
 #[Get(
-    path: '/up',
-    summary: 'Health check',
-    tags: ['Health'],
-    responses: [
-        new Response(response: 200, description: 'Application is running'),
-    ],
-)]
-#[Get(
     path: '/api/v1/indicadores/resumo',
     operationId: 'resumoIndicadores',
     summary: 'Retorna indicadores agregados das usinas',
@@ -163,6 +155,91 @@ use OpenApi\Spec\Schema;
             ],
         )),
         new Response(response: 422, description: 'Dimensão ou filtros inválidos.', content: new Schema(type: 'object')),
+    ],
+)]
+#[Get(
+    path: '/api/v1/municipios',
+    operationId: 'listarMunicipios',
+    summary: 'Lista municípios',
+    description: 'Retorna os municípios paginados, com filtros opcionais por nome, código IBGE e UF.',
+    tags: ['Municípios'],
+    parameters: [
+        new Query(name: 'search', description: 'Busca parcial pelo nome ou código IBGE.', schema: new Schema(type: 'string', maxLength: 120)),
+        new Query(name: 'uf', description: 'Sigla da unidade federativa.', schema: new Schema(type: 'string', pattern: '^[A-Za-z]{2}$')),
+        new Query(name: 'per_page', description: 'Quantidade de itens por página (1 a 100; padrão: 15).', schema: new Schema(type: 'integer', minimum: 1, maximum: 100, default: 15)),
+        new Query(name: 'page', description: 'Número da página.', schema: new Schema(type: 'integer', minimum: 1, default: 1)),
+    ],
+    responses: [
+        new Response(response: 200, description: 'Lista paginada de municípios.', content: new Schema(
+            type: 'object',
+            properties: [
+                new Property(property: 'data', schema: new Schema(
+                    type: 'array',
+                    items: new Schema(ref: '#/components/schemas/Municipio'),
+                )),
+                new Property(property: 'links', schema: new Schema(type: 'object')),
+                new Property(property: 'meta', schema: new Schema(type: 'object')),
+            ],
+        )),
+        new Response(response: 422, description: 'Parâmetros de filtro inválidos.', content: new Schema(type: 'object')),
+    ],
+)]
+#[Get(
+    path: '/api/v1/municipios/{municipio}/usinas',
+    operationId: 'listarUsinasPorMunicipio',
+    summary: 'Lista usinas de um município',
+    description: 'Busca o município pelo código IBGE e retorna suas usinas associadas, paginadas.',
+    tags: ['Municípios'],
+    parameters: [
+        new Path(name: 'municipio', description: 'Código IBGE de sete dígitos.', schema: new Schema(type: 'string', minLength: 7, maxLength: 7)),
+        new Query(name: 'per_page', description: 'Quantidade de itens por página (1 a 100; padrão: 15).', schema: new Schema(type: 'integer', minimum: 1, maximum: 100, default: 15)),
+        new Query(name: 'page', description: 'Número da página.', schema: new Schema(type: 'integer', minimum: 1, default: 1)),
+    ],
+    responses: [
+        new Response(response: 200, description: 'Lista paginada de usinas do município.', content: new Schema(
+            type: 'object',
+            properties: [
+                new Property(property: 'data', schema: new Schema(
+                    type: 'array',
+                    items: new Schema(ref: '#/components/schemas/Usina'),
+                )),
+                new Property(property: 'links', schema: new Schema(type: 'object')),
+                new Property(property: 'meta', schema: new Schema(type: 'object')),
+            ],
+        )),
+        new Response(response: 404, description: 'Município não encontrado.'),
+        new Response(response: 422, description: 'Parâmetros de paginação inválidos.', content: new Schema(type: 'object')),
+    ],
+)]
+#[Get(
+    path: '/api/v1/municipios/{municipio}/indicadores',
+    operationId: 'indicadoresPorMunicipio',
+    summary: 'Retorna indicadores de um município',
+    description: 'Retorna a quantidade de usinas associadas e as somas das potências em kW.',
+    tags: ['Municípios'],
+    parameters: [
+        new Path(name: 'municipio', description: 'Código IBGE de sete dígitos.', schema: new Schema(type: 'string', minLength: 7, maxLength: 7)),
+    ],
+    responses: [
+        new Response(response: 200, description: 'Indicadores do município.', content: new Schema(
+            type: 'object',
+            properties: [
+                new Property(property: 'data', schema: new Schema(
+                    type: 'object',
+                    properties: [
+                        new Property(property: 'quantidade_usinas', schema: new Schema(type: 'integer')),
+                        new Property(property: 'usinas_com_potencia_outorgada', schema: new Schema(type: 'integer')),
+                        new Property(property: 'potencia_outorgada_kw', schema: new Schema(type: ['number', 'null'])),
+                        new Property(property: 'usinas_com_potencia_fiscalizada', schema: new Schema(type: 'integer')),
+                        new Property(property: 'potencia_fiscalizada_kw', schema: new Schema(type: ['number', 'null'])),
+                        new Property(property: 'usinas_com_garantia_fisica', schema: new Schema(type: 'integer')),
+                        new Property(property: 'garantia_fisica_kw', schema: new Schema(type: ['number', 'null'])),
+                    ],
+                )),
+                new Property(property: 'meta', schema: new Schema(type: 'object')),
+            ],
+        )),
+        new Response(response: 404, description: 'Município não encontrado.'),
     ],
 )]
 #[Get(
