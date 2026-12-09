@@ -5,6 +5,265 @@
         "version": "1.0.0"
     },
     "paths": {
+        "/up": {
+            "get": {
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Health check",
+                "operationId": "26e6c51f04a94b445fe065e0d7974cc4",
+                "responses": {
+                    "200": {
+                        "description": "Application is running"
+                    }
+                }
+            }
+        },
+        "/api/v1/indicadores/resumo": {
+            "get": {
+                "tags": [
+                    "Indicadores"
+                ],
+                "summary": "Retorna indicadores agregados das usinas",
+                "description": "Soma quantidades e potências das usinas, com filtros opcionais. Potências são retornadas em kW.",
+                "operationId": "resumoIndicadores",
+                "parameters": [
+                    {
+                        "name": "uf",
+                        "in": "query",
+                        "description": "Sigla da unidade federativa.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z]{2}$"
+                        }
+                    },
+                    {
+                        "name": "tipo_geracao",
+                        "in": "query",
+                        "description": "Tipo de geração.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 10
+                        }
+                    },
+                    {
+                        "name": "fase",
+                        "in": "query",
+                        "description": "Fase da usina.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 60
+                        }
+                    },
+                    {
+                        "name": "municipio_id",
+                        "in": "query",
+                        "description": "ID de um município associado às usinas.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Indicadores do conjunto filtrado.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "quantidade_usinas": {
+                                                    "type": "integer"
+                                                },
+                                                "usinas_com_potencia_outorgada": {
+                                                    "type": "integer"
+                                                },
+                                                "potencia_outorgada_kw": {
+                                                    "type": "number",
+                                                    "nullable": true
+                                                },
+                                                "usinas_com_potencia_fiscalizada": {
+                                                    "type": "integer"
+                                                },
+                                                "potencia_fiscalizada_kw": {
+                                                    "type": "number",
+                                                    "nullable": true
+                                                },
+                                                "usinas_com_garantia_fisica": {
+                                                    "type": "integer"
+                                                },
+                                                "garantia_fisica_kw": {
+                                                    "type": "number",
+                                                    "nullable": true
+                                                }
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "unidade_potencia": {
+                                                    "type": "string",
+                                                    "example": "kW"
+                                                },
+                                                "filtros": {
+                                                    "type": "object"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Parâmetros de filtro inválidos.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/indicadores/capacidade": {
+            "get": {
+                "tags": [
+                    "Indicadores"
+                ],
+                "summary": "Agrupa quantidades e capacidades das usinas",
+                "description": "Retorna quantidade de usinas e soma das potências outorgada, fiscalizada e garantia física por dimensão. Potências são retornadas em kW.",
+                "operationId": "agruparIndicadoresDeCapacidade",
+                "parameters": [
+                    {
+                        "name": "agrupar_por",
+                        "in": "query",
+                        "description": "Dimensão do agrupamento.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "uf",
+                                "tipo_geracao",
+                                "fase",
+                                "origem_combustivel",
+                                "fonte_combustivel",
+                                "tipo_outorga",
+                                "geracao_qualificada",
+                                "municipio"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "uf",
+                        "in": "query",
+                        "description": "Sigla da unidade federativa.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z]{2}$"
+                        }
+                    },
+                    {
+                        "name": "tipo_geracao",
+                        "in": "query",
+                        "description": "Tipo de geração.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 10
+                        }
+                    },
+                    {
+                        "name": "fase",
+                        "in": "query",
+                        "description": "Fase da usina.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 60
+                        }
+                    },
+                    {
+                        "name": "municipio_id",
+                        "in": "query",
+                        "description": "ID de um município associado às usinas.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Indicadores agrupados.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "grupo": {},
+                                                    "quantidade_usinas": {
+                                                        "type": "integer"
+                                                    },
+                                                    "potencia_outorgada_kw": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                    },
+                                                    "potencia_fiscalizada_kw": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                    },
+                                                    "garantia_fisica_kw": {
+                                                        "type": "number",
+                                                        "nullable": true
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "agrupar_por": {
+                                                    "type": "string"
+                                                },
+                                                "unidade_potencia": {
+                                                    "type": "string",
+                                                    "example": "kW"
+                                                },
+                                                "filtros": {
+                                                    "type": "object"
+                                                },
+                                                "observacao": {
+                                                    "type": "string",
+                                                    "nullable": true
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dimensão ou filtros inválidos.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/usinas": {
             "get": {
                 "tags": [
@@ -307,6 +566,14 @@
         }
     },
     "tags": [
+        {
+            "name": "Health",
+            "description": "Health"
+        },
+        {
+            "name": "Indicadores",
+            "description": "Indicadores"
+        },
         {
             "name": "Usinas",
             "description": "Usinas"

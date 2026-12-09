@@ -21,6 +21,8 @@ class SwaggerDocumentationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('info.title', 'Potiguar Energy API')
             ->assertJsonPath('paths./up.get.summary', 'Health check')
+            ->assertJsonPath('paths./api/v1/indicadores/resumo.get.summary', 'Retorna indicadores agregados das usinas')
+            ->assertJsonPath('paths./api/v1/indicadores/capacidade.get.summary', 'Agrupa quantidades e capacidades das usinas')
             ->assertJsonPath('paths./api/v1/usinas.get.summary', 'Lista usinas')
             ->assertJsonPath('paths./api/v1/usinas.get.parameters.0.name', 'search')
             ->assertJsonPath('paths./api/v1/usinas/{usina}.get.summary', 'Consulta uma usina pelo CEG');

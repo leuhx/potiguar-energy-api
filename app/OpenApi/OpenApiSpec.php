@@ -60,6 +60,112 @@ use OpenApi\Spec\Schema;
     ],
 )]
 #[Get(
+    path: '/up',
+    summary: 'Health check',
+    tags: ['Health'],
+    responses: [
+        new Response(response: 200, description: 'Application is running'),
+    ],
+)]
+#[Get(
+    path: '/api/v1/indicadores/resumo',
+    operationId: 'resumoIndicadores',
+    summary: 'Retorna indicadores agregados das usinas',
+    description: 'Soma quantidades e potências das usinas, com filtros opcionais. Potências são retornadas em kW.',
+    tags: ['Indicadores'],
+    parameters: [
+        new Query(name: 'uf', description: 'Sigla da unidade federativa.', schema: new Schema(type: 'string', pattern: '^[A-Za-z]{2}$')),
+        new Query(name: 'tipo_geracao', description: 'Tipo de geração.', schema: new Schema(type: 'string', maxLength: 10)),
+        new Query(name: 'fase', description: 'Fase da usina.', schema: new Schema(type: 'string', maxLength: 60)),
+        new Query(name: 'municipio_id', description: 'ID de um município associado às usinas.', schema: new Schema(type: 'integer')),
+    ],
+    responses: [
+        new Response(response: 200, description: 'Indicadores do conjunto filtrado.', content: new Schema(
+            type: 'object',
+            properties: [
+                new Property(property: 'data', schema: new Schema(
+                    type: 'object',
+                    properties: [
+                        new Property(property: 'quantidade_usinas', schema: new Schema(type: 'integer')),
+                        new Property(property: 'usinas_com_potencia_outorgada', schema: new Schema(type: 'integer')),
+                        new Property(property: 'potencia_outorgada_kw', schema: new Schema(type: ['number', 'null'])),
+                        new Property(property: 'usinas_com_potencia_fiscalizada', schema: new Schema(type: 'integer')),
+                        new Property(property: 'potencia_fiscalizada_kw', schema: new Schema(type: ['number', 'null'])),
+                        new Property(property: 'usinas_com_garantia_fisica', schema: new Schema(type: 'integer')),
+                        new Property(property: 'garantia_fisica_kw', schema: new Schema(type: ['number', 'null'])),
+                    ],
+                )),
+                new Property(property: 'meta', schema: new Schema(
+                    type: 'object',
+                    properties: [
+                        new Property(property: 'unidade_potencia', schema: new Schema(type: 'string', example: 'kW')),
+                        new Property(property: 'filtros', schema: new Schema(type: 'object')),
+                    ],
+                )),
+            ],
+        )),
+        new Response(response: 422, description: 'Parâmetros de filtro inválidos.', content: new Schema(type: 'object')),
+    ],
+)]
+#[Get(
+    path: '/api/v1/indicadores/capacidade',
+    operationId: 'agruparIndicadoresDeCapacidade',
+    summary: 'Agrupa quantidades e capacidades das usinas',
+    description: 'Retorna quantidade de usinas e soma das potências outorgada, fiscalizada e garantia física por dimensão. Potências são retornadas em kW.',
+    tags: ['Indicadores'],
+    parameters: [
+        new Query(
+            name: 'agrupar_por',
+            description: 'Dimensão do agrupamento.',
+            required: true,
+            schema: new Schema(type: 'string', enum: [
+                'uf',
+                'tipo_geracao',
+                'fase',
+                'origem_combustivel',
+                'fonte_combustivel',
+                'tipo_outorga',
+                'geracao_qualificada',
+                'municipio',
+            ]),
+        ),
+        new Query(name: 'uf', description: 'Sigla da unidade federativa.', schema: new Schema(type: 'string', pattern: '^[A-Za-z]{2}$')),
+        new Query(name: 'tipo_geracao', description: 'Tipo de geração.', schema: new Schema(type: 'string', maxLength: 10)),
+        new Query(name: 'fase', description: 'Fase da usina.', schema: new Schema(type: 'string', maxLength: 60)),
+        new Query(name: 'municipio_id', description: 'ID de um município associado às usinas.', schema: new Schema(type: 'integer')),
+    ],
+    responses: [
+        new Response(response: 200, description: 'Indicadores agrupados.', content: new Schema(
+            type: 'object',
+            properties: [
+                new Property(property: 'data', schema: new Schema(
+                    type: 'array',
+                    items: new Schema(
+                        type: 'object',
+                        properties: [
+                            new Property(property: 'grupo', schema: new Schema(type: ['string', 'boolean', 'object', 'null'])),
+                            new Property(property: 'quantidade_usinas', schema: new Schema(type: 'integer')),
+                            new Property(property: 'potencia_outorgada_kw', schema: new Schema(type: ['number', 'null'])),
+                            new Property(property: 'potencia_fiscalizada_kw', schema: new Schema(type: ['number', 'null'])),
+                            new Property(property: 'garantia_fisica_kw', schema: new Schema(type: ['number', 'null'])),
+                        ],
+                    ),
+                )),
+                new Property(property: 'meta', schema: new Schema(
+                    type: 'object',
+                    properties: [
+                        new Property(property: 'agrupar_por', schema: new Schema(type: 'string')),
+                        new Property(property: 'unidade_potencia', schema: new Schema(type: 'string', example: 'kW')),
+                        new Property(property: 'filtros', schema: new Schema(type: 'object')),
+                        new Property(property: 'observacao', schema: new Schema(type: ['string', 'null'])),
+                    ],
+                )),
+            ],
+        )),
+        new Response(response: 422, description: 'Dimensão ou filtros inválidos.', content: new Schema(type: 'object')),
+    ],
+)]
+#[Get(
     path: '/api/v1/usinas',
     operationId: 'listarUsinas',
     summary: 'Lista usinas',

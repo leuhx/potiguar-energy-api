@@ -146,6 +146,26 @@ O campo `data` contém a usina. As duas rotas incluem os municípios associados;
 
 A documentação interativa, incluindo parâmetros, respostas e schemas, está disponível em [`/api/documentation`](http://localhost:8000/api/documentation). O contrato OpenAPI gerado também fica em `storage/api-docs/api-docs.json`.
 
+### Indicadores para painéis
+
+#### Resumo
+
+```http
+GET /api/v1/indicadores/resumo?uf=RN
+```
+
+Retorna a quantidade de usinas e as somas de potência outorgada, fiscalizada e garantia física. Também informa quantas usinas têm cada valor preenchido. Os filtros opcionais são `uf`, `tipo_geracao`, `fase` e `municipio_id`.
+
+#### Agrupamentos de capacidade
+
+```http
+GET /api/v1/indicadores/capacidade?agrupar_por=tipo_geracao&uf=RN
+```
+
+O parâmetro obrigatório `agrupar_por` aceita `uf`, `tipo_geracao`, `fase`, `origem_combustivel`, `fonte_combustivel`, `tipo_outorga`, `geracao_qualificada` ou `municipio`. Os demais filtros são iguais aos do resumo. Cada grupo inclui quantidade de usinas e as três somas de potência, em kW.
+
+No agrupamento por município, uma usina vinculada a mais de um município tem sua potência integral contabilizada em cada um. Portanto, os totais desse agrupamento não devem ser somados entre municípios. Usinas sem município resolvido aparecem em um grupo com `grupo: null`.
+
 ## Modelo de dados
 
 - **`usinas`**: dados atuais importados do SIGA.
