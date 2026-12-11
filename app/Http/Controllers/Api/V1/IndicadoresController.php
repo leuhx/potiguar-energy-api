@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\IndicadoresCapacidadeRequest;
 use App\Http\Requests\Api\V1\IndicadoresResumoRequest;
+use App\Http\Requests\Api\V1\EvolucaoRequest;
 use App\Services\Usinas\ResumoUsinas;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 
 class IndicadoresController extends Controller
 {
@@ -95,6 +97,94 @@ class IndicadoresController extends Controller
         return response()->json([
             'data' => $grupos,
             'meta' => $meta,
+        ]);
+    }
+
+    public function evolucao(EvolucaoRequest $request): JsonResponse
+    {
+        $filters = $request->validated();
+        $metric = $filters['metrica'];
+
+        $snapshots = DB::table('usina_snapshots')
+            ->join('importacoes', 'importacoes.id', '=', 'usina_snapshots.importacao_id')
+            ->join('usinas', 'usinas.id', '=', 'usina_snapshots.usina_id')
+            ->where('importacoes.status', 'concluida')
+            ->whereNotNull('importacoes.data_geracao_dataset')
+            ->when($filters['ate'] ?? null, fn (Builder $query, string $ate) => $query->whereDate('importacoes.data_geracao_dataset', '<=', $ate))
+            ->when($filters['uf'] ?? null, fn (Builder $query, string $uf) => $query->where('usinas.uf', strtoupper($uf)))
+            ->when($filters['tipo_geracao'] ?? null, fn (Builder $query, string $tipo) => $query->where('usinas.tipo_geracao', $tipo))
+            ->select([
+                'usina_snapshots.usina_id',
+                'usina_snapshots.id',
+                'usina_snapshots.fase',
+                'usina_snapshots.potencia_outorgada_kw',
+                'usina_snapshots.potencia_fiscalizada_kw',
+                'usina_snapshots.garantia_fisica_kw',
+                'usina_snapshots.data_entrada_operacao',
+                'importacoes.data_geracao_dataset',
+                'importacoes.iniciada_em',
+            ])
+            ->orderBy('usina_snapshots.usina_id')
+            ->orderBy('importacoes.data_geracao_dataset')
+            ->orderBy('importacoes.iniciada_em')
+            ->orderBy('usina_snapshots.id')
+            ->get();
+
+        $previousByUsina = [];
+        $evolutionByDate = [];
+
+        foreach ($snapshots as $snapshot) {
+            $previous = $previousByUsina[$snapshot->usina_id] ?? null;
+            $newValue = $snapshot->{$metric};
+            $previousValue = $previous->{$metric} ?? null;
+            $variation = $newValue === null || $previousValue === null
+                ? null
+                : (float) $newValue - (float) $previousValue;
+
+            $date = Carbon::parse($snapshot->data_geracao_dataset)->toDateString();
+            $previousByUsina[$snapshot->usina_id] = $snapshot;
+
+            if (($filters['de'] ?? null) !== null && $date < $filters['de']) {
+                continue;
+            }
+
+            $evolutionByDate[$date] ??= [
+                'data_referencia' => $date,
+                'quantidade_alteracoes' => 0,
+                'variacao_total_kw' => 0.0,
+                'potencia_nova_dos_registros_alterados_kw' => 0.0,
+            ];
+
+            $evolutionByDate[$date]['quantidade_alteracoes']++;
+            if ($variation !== null) {
+                $evolutionByDate[$date]['variacao_total_kw'] += $variation;
+            }
+            if ($newValue !== null) {
+                $evolutionByDate[$date]['potencia_nova_dos_registros_alterados_kw'] += (float) $newValue;
+            }
+
+        }
+
+        $data = array_values(array_map(
+            fn (array $item): array => [
+                ...$item,
+                'variacao_total_kw' => $item['variacao_total_kw'] === 0.0 ? 0 : $item['variacao_total_kw'],
+                'potencia_nova_dos_registros_alterados_kw' => $item['potencia_nova_dos_registros_alterados_kw'] === 0.0
+                    ? 0
+                    : $item['potencia_nova_dos_registros_alterados_kw'],
+            ],
+            $evolutionByDate,
+        ));
+
+        return response()->json([
+            'data' => $data,
+            'meta' => [
+                'metrica' => $metric,
+                'unidade_potencia' => 'kW',
+                'tipo' => 'eventos_de_alteracao',
+                'filtros' => array_diff_key($filters, ['metrica' => true]),
+                'observacao' => 'Os snapshots são registrados apenas quando fase, potências ou data de entrada em operação mudam. Esta série mostra alterações dos registros, não o total completo do parque em cada data.',
+            ],
         ]);
     }
 

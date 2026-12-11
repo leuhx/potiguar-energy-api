@@ -164,6 +164,32 @@ GET /api/v1/municipios/2400109/indicadores
 
 Retorna a quantidade de usinas associadas e as somas de potência outorgada, fiscalizada e garantia física, em kW. Uma usina associada a vários municípios pode aparecer nos indicadores de cada um deles; por isso, os totais municipais não devem ser somados entre si.
 
+### Localização para mapas
+
+```http
+GET /api/v1/indicadores/mapa?uf=RN&tipo_geracao=EOL
+```
+
+Retorna apenas usinas com latitude e longitude preenchidas. Os filtros opcionais são `uf`, `tipo_geracao`, `fase` e `municipio_id`. Cada item inclui CEG, nome, UF, tipo, fase, potências e coordenadas.
+
+### Histórico e evolução
+
+```http
+GET /api/v1/usinas/{ceg}/historico
+```
+
+Retorna os snapshots registrados para uma usina, em ordem decrescente. Um snapshot é criado apenas quando mudam a fase, as potências ou a data de entrada em operação.
+
+Para comparar alterações agregadas:
+
+```http
+GET /api/v1/indicadores/evolucao?metrica=potencia_outorgada_kw&de=2026-01-01&ate=2026-12-31&uf=RN
+```
+
+O parâmetro `metrica` é obrigatório e aceita `potencia_outorgada_kw`, `potencia_fiscalizada_kw` ou `garantia_fisica_kw`. O resultado agrupa variações entre snapshots consecutivos por data do conjunto, com quantidade de alterações, variação total e potência nova dos registros alterados.
+
+Essa série representa **eventos de alteração**, não o total completo do parque em cada data. Como os snapshots são criados somente quando há mudanças, não é adequado somar os totais dessa rota para obter capacidade instalada em um período.
+
 ### Respostas e validação
 
 - `200 OK`: consulta realizada com sucesso.

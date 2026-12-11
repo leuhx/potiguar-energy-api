@@ -59,6 +59,35 @@ use OpenApi\Spec\Schema;
         new Property(property: 'updated_at', schema: new Schema(type: ['string', 'null'], format: 'date-time')),
     ],
 )]
+#[Schema(
+    component: 'UsinaMapa',
+    type: 'object',
+    properties: [
+        new Property(property: 'ceg', schema: new Schema(type: 'string')),
+        new Property(property: 'nome', schema: new Schema(type: 'string')),
+        new Property(property: 'uf', schema: new Schema(type: 'string')),
+        new Property(property: 'tipo_geracao', schema: new Schema(type: 'string')),
+        new Property(property: 'fase', schema: new Schema(type: ['string', 'null'])),
+        new Property(property: 'potencia_outorgada_kw', schema: new Schema(type: ['number', 'null'])),
+        new Property(property: 'potencia_fiscalizada_kw', schema: new Schema(type: ['number', 'null'])),
+        new Property(property: 'garantia_fisica_kw', schema: new Schema(type: ['number', 'null'])),
+        new Property(property: 'latitude', schema: new Schema(type: 'number')),
+        new Property(property: 'longitude', schema: new Schema(type: 'number')),
+    ],
+)]
+#[Schema(
+    component: 'UsinaSnapshot',
+    type: 'object',
+    properties: [
+        new Property(property: 'fase', schema: new Schema(type: ['string', 'null'])),
+        new Property(property: 'potencia_outorgada_kw', schema: new Schema(type: ['number', 'null'])),
+        new Property(property: 'potencia_fiscalizada_kw', schema: new Schema(type: ['number', 'null'])),
+        new Property(property: 'garantia_fisica_kw', schema: new Schema(type: ['number', 'null'])),
+        new Property(property: 'data_entrada_operacao', schema: new Schema(type: ['string', 'null'], format: 'date')),
+        new Property(property: 'importacao', schema: new Schema(type: 'object')),
+        new Property(property: 'registrado_em', schema: new Schema(type: ['string', 'null'], format: 'date-time')),
+    ],
+)]
 #[Get(
     path: '/api/v1/indicadores/resumo',
     operationId: 'resumoIndicadores',
@@ -273,6 +302,76 @@ use OpenApi\Spec\Schema;
     ],
 )]
 #[Get(
+    path: '/api/v1/indicadores/mapa',
+    operationId: 'dadosMapaUsinas',
+    summary: 'Retorna usinas com coordenadas para mapas',
+    description: 'Retorna apenas usinas com latitude e longitude preenchidas, com filtros opcionais.',
+    tags: ['Indicadores'],
+    parameters: [
+        new Query(name: 'uf', description: 'Sigla da unidade federativa.', schema: new Schema(type: 'string', pattern: '^[A-Za-z]{2}$')),
+        new Query(name: 'tipo_geracao', description: 'Tipo de geração.', schema: new Schema(type: 'string', maxLength: 10)),
+        new Query(name: 'fase', description: 'Fase da usina.', schema: new Schema(type: 'string', maxLength: 60)),
+        new Query(name: 'municipio_id', description: 'ID de um município associado às usinas.', schema: new Schema(type: 'integer')),
+    ],
+    responses: [
+        new Response(response: 200, description: 'Usinas com coordenadas.', content: new Schema(
+            type: 'object',
+            properties: [
+                new Property(property: 'data', schema: new Schema(
+                    type: 'array',
+                    items: new Schema(ref: '#/components/schemas/UsinaMapa'),
+                )),
+                new Property(property: 'meta', schema: new Schema(type: 'object')),
+            ],
+        )),
+        new Response(response: 422, description: 'Parâmetros de filtro inválidos.', content: new Schema(type: 'object')),
+    ],
+)]
+#[Get(
+    path: '/api/v1/indicadores/evolucao',
+    operationId: 'evolucaoIndicadores',
+    summary: 'Retorna alterações de potência por data',
+    description: 'Agrupa variações dos snapshots de potência por data de geração do conjunto. Não representa o total completo do parque em cada data.',
+    tags: ['Indicadores'],
+    parameters: [
+        new Query(
+            name: 'metrica',
+            description: 'Métrica de potência a comparar entre snapshots consecutivos.',
+            required: true,
+            schema: new Schema(type: 'string', enum: [
+                'potencia_outorgada_kw',
+                'potencia_fiscalizada_kw',
+                'garantia_fisica_kw',
+            ]),
+        ),
+        new Query(name: 'de', description: 'Data inicial inclusiva.', schema: new Schema(type: 'string', format: 'date')),
+        new Query(name: 'ate', description: 'Data final inclusiva.', schema: new Schema(type: 'string', format: 'date')),
+        new Query(name: 'uf', description: 'Sigla da unidade federativa.', schema: new Schema(type: 'string', pattern: '^[A-Za-z]{2}$')),
+        new Query(name: 'tipo_geracao', description: 'Tipo de geração.', schema: new Schema(type: 'string', maxLength: 10)),
+    ],
+    responses: [
+        new Response(response: 200, description: 'Variações agrupadas por data.', content: new Schema(
+            type: 'object',
+            properties: [
+                new Property(property: 'data', schema: new Schema(
+                    type: 'array',
+                    items: new Schema(
+                        type: 'object',
+                        properties: [
+                            new Property(property: 'data_referencia', schema: new Schema(type: 'string', format: 'date')),
+                            new Property(property: 'quantidade_alteracoes', schema: new Schema(type: 'integer')),
+                            new Property(property: 'variacao_total_kw', schema: new Schema(type: 'number')),
+                            new Property(property: 'potencia_nova_dos_registros_alterados_kw', schema: new Schema(type: 'number')),
+                        ],
+                    ),
+                )),
+                new Property(property: 'meta', schema: new Schema(type: 'object')),
+            ],
+        )),
+        new Response(response: 422, description: 'Parâmetros inválidos.', content: new Schema(type: 'object')),
+    ],
+)]
+#[Get(
     path: '/api/v1/usinas/{usina}',
     operationId: 'consultarUsinaPorCeg',
     summary: 'Consulta uma usina pelo CEG',
@@ -285,6 +384,29 @@ use OpenApi\Spec\Schema;
             type: 'object',
             properties: [
                 new Property(property: 'data', schema: new Schema(ref: '#/components/schemas/Usina')),
+            ],
+        )),
+        new Response(response: 404, description: 'Usina não encontrada.'),
+    ],
+)]
+#[Get(
+    path: '/api/v1/usinas/{usina}/historico',
+    operationId: 'historicoUsina',
+    summary: 'Retorna o histórico de alterações de uma usina',
+    description: 'Retorna snapshots registrados quando fase, potências ou data de entrada em operação mudaram.',
+    tags: ['Usinas'],
+    parameters: [
+        new Path(name: 'usina', description: 'Código CEG da usina.', schema: new Schema(type: 'string')),
+    ],
+    responses: [
+        new Response(response: 200, description: 'Histórico de alterações da usina.', content: new Schema(
+            type: 'object',
+            properties: [
+                new Property(property: 'data', schema: new Schema(
+                    type: 'array',
+                    items: new Schema(ref: '#/components/schemas/UsinaSnapshot'),
+                )),
+                new Property(property: 'meta', schema: new Schema(type: 'object')),
             ],
         )),
         new Response(response: 404, description: 'Usina não encontrada.'),

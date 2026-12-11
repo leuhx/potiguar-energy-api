@@ -605,6 +605,196 @@
                 }
             }
         },
+        "/api/v1/indicadores/mapa": {
+            "get": {
+                "tags": [
+                    "Indicadores"
+                ],
+                "summary": "Retorna usinas com coordenadas para mapas",
+                "description": "Retorna apenas usinas com latitude e longitude preenchidas, com filtros opcionais.",
+                "operationId": "dadosMapaUsinas",
+                "parameters": [
+                    {
+                        "name": "uf",
+                        "in": "query",
+                        "description": "Sigla da unidade federativa.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z]{2}$"
+                        }
+                    },
+                    {
+                        "name": "tipo_geracao",
+                        "in": "query",
+                        "description": "Tipo de geração.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 10
+                        }
+                    },
+                    {
+                        "name": "fase",
+                        "in": "query",
+                        "description": "Fase da usina.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 60
+                        }
+                    },
+                    {
+                        "name": "municipio_id",
+                        "in": "query",
+                        "description": "ID de um município associado às usinas.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Usinas com coordenadas.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/UsinaMapa"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Parâmetros de filtro inválidos.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/indicadores/evolucao": {
+            "get": {
+                "tags": [
+                    "Indicadores"
+                ],
+                "summary": "Retorna alterações de potência por data",
+                "description": "Agrupa variações dos snapshots de potência por data de geração do conjunto. Não representa o total completo do parque em cada data.",
+                "operationId": "evolucaoIndicadores",
+                "parameters": [
+                    {
+                        "name": "metrica",
+                        "in": "query",
+                        "description": "Métrica de potência a comparar entre snapshots consecutivos.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "potencia_outorgada_kw",
+                                "potencia_fiscalizada_kw",
+                                "garantia_fisica_kw"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "de",
+                        "in": "query",
+                        "description": "Data inicial inclusiva.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "ate",
+                        "in": "query",
+                        "description": "Data final inclusiva.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "uf",
+                        "in": "query",
+                        "description": "Sigla da unidade federativa.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z]{2}$"
+                        }
+                    },
+                    {
+                        "name": "tipo_geracao",
+                        "in": "query",
+                        "description": "Tipo de geração.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Variações agrupadas por data.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "data_referencia": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "quantidade_alteracoes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "variacao_total_kw": {
+                                                        "type": "number"
+                                                    },
+                                                    "potencia_nova_dos_registros_alterados_kw": {
+                                                        "type": "number"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Parâmetros inválidos.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/usinas/{usina}": {
             "get": {
                 "tags": [
@@ -633,6 +823,53 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/Usina"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Usina não encontrada."
+                    }
+                }
+            }
+        },
+        "/api/v1/usinas/{usina}/historico": {
+            "get": {
+                "tags": [
+                    "Usinas"
+                ],
+                "summary": "Retorna o histórico de alterações de uma usina",
+                "description": "Retorna snapshots registrados quando fase, potências ou data de entrada em operação mudaram.",
+                "operationId": "historicoUsina",
+                "parameters": [
+                    {
+                        "name": "usina",
+                        "in": "path",
+                        "description": "Código CEG da usina.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Histórico de alterações da usina.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/UsinaSnapshot"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object"
                                         }
                                     }
                                 }
@@ -785,6 +1022,79 @@
                         "nullable": true
                     },
                     "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                }
+            },
+            "UsinaMapa": {
+                "type": "object",
+                "properties": {
+                    "ceg": {
+                        "type": "string"
+                    },
+                    "nome": {
+                        "type": "string"
+                    },
+                    "uf": {
+                        "type": "string"
+                    },
+                    "tipo_geracao": {
+                        "type": "string"
+                    },
+                    "fase": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "potencia_outorgada_kw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "potencia_fiscalizada_kw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "garantia_fisica_kw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
+                    }
+                }
+            },
+            "UsinaSnapshot": {
+                "type": "object",
+                "properties": {
+                    "fase": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "potencia_outorgada_kw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "potencia_fiscalizada_kw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "garantia_fisica_kw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "data_entrada_operacao": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "importacao": {
+                        "type": "object"
+                    },
+                    "registrado_em": {
                         "type": "string",
                         "format": "date-time",
                         "nullable": true
